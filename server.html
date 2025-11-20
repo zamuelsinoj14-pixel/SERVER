@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KRYPTONITE Minecraft Server Status</title>
+<style>
+    body {
+        background: radial-gradient(circle at top, #0a0a0a, #000000);
+        color: #fff;
+        font-family: "Segoe UI", Arial, sans-serif;
+        text-align: center;
+        padding: 40px;
+    }
+
+    h1 {
+        font-size: 45px;
+        text-shadow: 0 0 20px #00c3ff;
+        margin-bottom: 10px;
+    }
+
+    .panel {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 0 25px #00d0ff66;
+        border-radius: 15px;
+        padding: 25px;
+        width: 420px;
+        margin: 30px auto;
+        backdrop-filter: blur(10px);
+        transition: 0.3s;
+    }
+
+    .panel:hover {
+        box-shadow: 0 0 35px #00d0ffdd;
+    }
+
+    .statusBox {
+        padding: 15px;
+        margin: 10px auto;
+        font-size: 24px;
+        font-weight: bold;
+        border-radius: 10px;
+        width: 80%;
+    }
+
+    .online { background: #2ecc71; box-shadow: 0 0 20px #2ecc71; }
+    .offline { background: #e74c3c; box-shadow: 0 0 20px #e74c3c; }
+    .sleeping { background: #f1c40f; box-shadow: 0 0 20px #f1c40f; }
+
+    .icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        box-shadow: 0 0 15px #00d0ff;
+    }
+
+    .motd {
+        font-size: 18px;
+        margin-top: 10px;
+        min-height: 25px;
+    }
+
+    .players {
+        margin-top: 15px;
+        text-align: left;
+        padding-left: 25px;
+        font-size: 18px;
+    }
+
+    .ping {
+        margin-top: 10px;
+        font-size: 20px;
+    }
+</style>
+</head>
+<body>
+
+<h1>KRYPTONITE SERVER STATUS</h1>
+
+<div class="panel">
+    <h2>Java Edition</h2>
+    <img id="javaIcon" class="icon" src="">
+    <div id="javaStatus" class="statusBox">Checking...</div>
+    <div id="javaPing" class="ping"></div>
+    <div id="javaMotd" class="motd"></div>
+    <div id="javaPlayers" class="players"></div>
+</div>
+
+<div class="panel">
+    <h2>Bedrock Edition</h2>
+    <img id="bedIcon" class="icon" src="">
+    <div id="bedStatus" class="statusBox">Checking...</div>
+    <div id="bedPing" class="ping"></div>
+    <div id="bedMotd" class="motd"></div>
+    <div id="bedPlayers" class="players"></div>
+</div>
+
+<script>
+const javaIP = "kryptonite.progamer.me";
+const javaPort = "25565";
+
+const bedIP = "kryptonite.progamer.me";
+const bedPort = "11111";
+
+function typewriterEffect(element, text) {
+    element.textContent = "";
+    let i = 0;
+    function type() {
+        if (i < text.length) {
+            element.textContent += text.charAt(i);
+            i++;
+            setTimeout(type, 30);
+        }
+    }
+    type();
+}
+
+async function checkJava() {
+    let box = document.getElementById("javaStatus");
+    let icon = document.getElementById("javaIcon");
+    let playBox = document.getElementById("javaPlayers");
+    let motdBox = document.getElementById("javaMotd");
+    let pingBox = document.getElementById("javaPing");
+
+    try {
+        let res = await fetch(`https://api.mcsrvstat.us/2/${javaIP}:${javaPort}`);
+        let d = await res.json();
+
+        icon.src = d.icon ? d.icon : "";
+
+        if (!d.online) {
+            box.innerHTML = "Offline ❌";
+            box.className = "statusBox offline";
+            playBox.innerHTML = "";
+            motdBox.innerHTML = "";
+            pingBox.innerHTML = "";
+            return;
+        }
+
+        if (d.players.online === 0) {
+            box.innerHTML = "Sleeping 😴";
+            box.className = "statusBox sleeping";
+        } else {
+            box.innerHTML = `Online ✔ (${d.players.online}/${d.players.max})`;
+            box.className = "statusBox online";
+        }
+
+        pingBox.innerHTML = `Ping: ${d.debug.ping ?? "N/A"} ms`;
+
+        let motd = d.motd?.clean?.join(" ") || "";
+        typewriterEffect(motdBox, motd);
+
+        if (d.players?.list?.length > 0) {
+            playBox.innerHTML = "<b>Players:</b><br>" + d.players.list.map(p => "• " + p).join("<br>");
+        } else {
+            playBox.innerHTML = "<b>Players:</b> None";
+        }
+
+    } catch {
+        box.innerHTML = "Error ❌";
+    }
+}
+
+async function checkBedrock() {
+    let box = document.getElementById("bedStatus");
+    let icon = document.getElementById("bedIcon");
+    let playBox = document.getElementById("bedPlayers");
+    let motdBox = document.getElementById("bedMotd");
+    let pingBox = document.getElementById("bedPing");
+
+    try {
+        let res = await fetch(`https://api.mcsrvstat.us/bedrock/2/${bedIP}:${bedPort}`);
+        let d = await res.json();
+
+        icon.src = d.icon ? d.icon : "";
+
+        if (!d.online) {
+            box.innerHTML = "Offline ❌";
+            box.className = "statusBox offline";
+            playBox.innerHTML = "";
+            motdBox.innerHTML = "";
+            pingBox.innerHTML = "";
+            return;
+        }
+
+        if (d.players.online === 0) {
+            box.innerHTML = "Sleeping 😴";
+            box.className = "statusBox sleeping";
+        } else {
+            box.innerHTML = `Online ✔ (${d.players.online}/${d.players.max})`;
+            box.className = "statusBox online";
+        }
+
+        pingBox.innerHTML = `Ping: ${d.debug.ping ?? "N/A"} ms`;
+
+        let motd = d.motd?.clean?.join(" ") || "";
+        typewriterEffect(motdBox, motd);
+
+        if (d.players?.list?.length > 0) {
+            playBox.innerHTML = "<b>Players:</b><br>" + d.players.list.map(p => "• " + p).join("<br>");
+        } else {
+            playBox.innerHTML = "<b>Players:</b> None";
+        }
+
+    } catch {
+        box.innerHTML = "Error ❌";
+    }
+}
+
+checkJava();
+checkBedrock();
+setInterval(() => {
+    checkJava();
+    checkBedrock();
+}, 10000);
+</script>
+
+</body>
+</html>
